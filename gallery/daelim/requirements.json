@@ -1,0 +1,24 @@
+{
+  "serial": {
+    "baud_rate": 9600,
+    "data_bits": 8,
+    "parity": "none",
+    "stop_bits": 1
+  },
+  "packet_defaults": {
+    "rx_checksum": "xor",
+    "tx_checksum": "xor",
+    "rx_header": [
+      170
+    ],
+    "tx_header": [
+      170
+    ],
+    "rx_footer": [
+      85
+    ],
+    "tx_footer": [
+      85
+    ]
+  }
+}

@@ -18,6 +18,7 @@ const vendorNames = {
   ezville: '이지빌',
   samsung_sds: '삼성 SDS',
   cvnet: 'CVNet',
+  daelim: '대림',
   'bestin': 'BESTIN',
   'bestin2.0': 'BESTIN2.0',
 };
