@@ -241,3 +241,44 @@ describe('LGAP gallery polling automation', () => {
     ]);
   });
 });
+
+describe('Commax gallery device IDs', () => {
+  it('expands device IDs above 9 as plain hexadecimal bytes (0x0A, 0x0B, ...), not BCD', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { load } = await import('js-yaml');
+
+    const readSnippet = async (path: string) =>
+      load(
+        await readFile(new URL(`../../../../gallery/commax/${path}`, import.meta.url), 'utf8'),
+      ) as any;
+
+    const lights = expandGalleryTemplate(await readSnippet('lights_new.yaml'), {
+      light_count: 19,
+    });
+    const lightEntities = (lights.entities as any).light;
+
+    expect(lightEntities).toHaveLength(19);
+    expect(lightEntities[9]).toMatchObject({
+      id: 'light_10',
+      state: { data: [0xb0, 0x00, 0x0a] },
+      command_on: { data: [0x31, 0x0a, 0x01, 0x00, 0x00, 0x00, 0x00] },
+      command_off: { data: [0x31, 0x0a, 0x00, 0x00, 0x00, 0x00, 0x00] },
+    });
+    expect(lightEntities[18]).toMatchObject({
+      id: 'light_19',
+      state: { data: [0xb0, 0x00, 0x13] },
+    });
+
+    const plugs = expandGalleryTemplate(await readSnippet('smart_plugs_new.yaml'), {
+      plug_count: 13,
+    });
+    const plugEntities = (plugs.entities as any).switch;
+
+    expect(plugEntities).toHaveLength(13);
+    expect(plugEntities[12]).toMatchObject({
+      id: 'plug_13',
+      state: { data: [0xf9, 0x00, 0x0d] },
+      command_on: { data: [0x7a, 0x0d, 0x01, 0x01, 0x00, 0x00, 0x00] },
+    });
+  });
+});
