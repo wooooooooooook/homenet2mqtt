@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T11:16:09.835Z",
+  "generated_at": "2026-11-29T13:41:03.654Z",
   "vendors": [
     {
       "id": "bestin",
@@ -1414,6 +1414,73 @@
             "inference": {
               "strategy": "unique_tuples",
               "output": "rooms"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "daelim",
+      "name": "대림",
+      "requirements": {
+        "serial": {
+          "baud_rate": 9600,
+          "data_bits": 8,
+          "parity": "none",
+          "stop_bits": 1
+        },
+        "packet_defaults": {
+          "rx_checksum": "xor",
+          "tx_checksum": "xor",
+          "rx_header": [
+            170
+          ],
+          "tx_header": [
+            170
+          ],
+          "rx_footer": [
+            85
+          ],
+          "tx_footer": [
+            85
+          ]
+        }
+      },
+      "items": [
+        {
+          "file": "daelim/fan_status.yaml",
+          "name": "대림 환기팬 상태 센서",
+          "name_en": "Daelim Ventilation Fan Status Sensors",
+          "description": "대림(디지털홈) 월패드 환기팬 `AA E1` 프로토콜의 **읽기 전용 상태 센서**입니다.\n\n실제 버스 트래픽을 스니핑해 확인한 상태 프레임만 해석하며, 전원·풍량 제어 커맨드는\n로그에 나타나지 않아 포함하지 않았습니다. 제어는 월패드(또는 원래 조작기)에서 하세요.\n\n### [프레임 구조]\n통신은 9600 8N1, 헤더 `0xAA`, 푸터 `0x55`, 체크섬은 `0xAA`부터 체크섬 직전 바이트까지의 XOR입니다.\n\n| 구분 | 길이 | 프레임 |\n| :--- | :---: | :--- |\n| 폴링 | 9 | `AA E1 01 20 01 01 8F CS 55` |\n| 상태 | 10 | `AA E1 01 20 02 02 M S CS 55` |\n\n| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| 상태 | 0xAA | 0xE1 | 0x01 | 0x20 | 0x02 | 0x02 | M | S | CS | 0x55 |\n\n- `S`(index 7): 풍량 단계. `0x00`~`0x03`을 관측했습니다(0은 정지로 보임).\n  풍량 단계 센서가 이 값을 그대로 노출합니다.\n- `M`(index 6): `0x01`·`0x02`·`0x09`만 관측됐고 의미(운전/자동/정지 등)가 확인되지 않아\n  모드 코드 센서로 원시 값을 노출합니다. 실사용으로 의미가 확인되면 `text_sensor` 매핑으로 바꿔 쓰세요.\n- 운전 중 센서는 `S > 0`이면 ON으로 판정합니다. `M` 값에 따른 예외는 아직 알 수 없습니다.\n\n### [주의사항]\n- 폴링 프레임이 계속 반복되는 동안 상태 프레임은 값이 바뀔 때만 나타나는 것으로 보입니다.\n  따라서 h2m을 재시작한 뒤에는 상태가 한 번 바뀔 때까지 센서가 `unknown`으로 남을 수 있습니다.\n- 같은 `AA E1` 계열이라도 단지·월패드 펌웨어에 따라 바이트 위치가 다를 수 있습니다.\n  적용 후 실제 조작과 값이 맞는지 확인하세요.\n",
+          "description_en": "Read-only status sensors for the Daelim (digital home) wallpad ventilation fan `AA E1` protocol.\nOnly the sniffed status frame is parsed: mode byte (`M`, index 6) and speed level (`S`, index 7, 0x00-0x03).\n9600 8N1, header 0xAA, footer 0x55, XOR checksum over 0xAA..byte before the checksum.\nNo control commands are included because none were captured; use the wallpad to control the fan.\nThe meaning of the mode byte (0x01/0x02/0x09 observed) is not confirmed yet, so it is exposed as a raw code.\n",
+          "version": "1.0.0",
+          "author": "wooooooooooook",
+          "tags": [
+            "sensor",
+            "ventilation",
+            "fan",
+            "daelim",
+            "status",
+            "readonly"
+          ],
+          "parameters": [],
+          "content_summary": {
+            "entities": {
+              "sensor": 2,
+              "binary_sensor": 1
+            },
+            "automations": 0,
+            "scripts": 0
+          },
+          "discovery": {
+            "match": {
+              "data": [
+                225,
+                1,
+                32,
+                2,
+                2
+              ]
             }
           }
         }
