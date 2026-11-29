@@ -1,0 +1,80 @@
+meta:
+  name: "대림 환기팬 상태 센서"
+  name_en: "Daelim Ventilation Fan Status Sensors"
+  description: |
+    대림(디지털홈) 월패드 환기팬 `AA E1` 프로토콜의 **읽기 전용 상태 센서**입니다.
+
+    실제 버스 트래픽을 스니핑해 확인한 상태 프레임만 해석하며, 전원·풍량 제어 커맨드는
+    로그에 나타나지 않아 포함하지 않았습니다. 제어는 월패드(또는 원래 조작기)에서 하세요.
+
+    ### [프레임 구조]
+    통신은 9600 8N1, 헤더 `0xAA`, 푸터 `0x55`, 체크섬은 `0xAA`부터 체크섬 직전 바이트까지의 XOR입니다.
+
+    | 구분 | 길이 | 프레임 |
+    | :--- | :---: | :--- |
+    | 폴링 | 9 | `AA E1 01 20 01 01 8F CS 55` |
+    | 상태 | 10 | `AA E1 01 20 02 02 M S CS 55` |
+
+    | Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+    | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+    | 상태 | 0xAA | 0xE1 | 0x01 | 0x20 | 0x02 | 0x02 | M | S | CS | 0x55 |
+
+    - `S`(index 7): 풍량 단계. `0x00`~`0x03`을 관측했습니다(0은 정지로 보임).
+      풍량 단계 센서가 이 값을 그대로 노출합니다.
+    - `M`(index 6): `0x01`·`0x02`·`0x09`만 관측됐고 의미(운전/자동/정지 등)가 확인되지 않아
+      모드 코드 센서로 원시 값을 노출합니다. 실사용으로 의미가 확인되면 `text_sensor` 매핑으로 바꿔 쓰세요.
+    - 운전 중 센서는 `S > 0`이면 ON으로 판정합니다. `M` 값에 따른 예외는 아직 알 수 없습니다.
+
+    ### [주의사항]
+    - 폴링 프레임이 계속 반복되는 동안 상태 프레임은 값이 바뀔 때만 나타나는 것으로 보입니다.
+      따라서 h2m을 재시작한 뒤에는 상태가 한 번 바뀔 때까지 센서가 `unknown`으로 남을 수 있습니다.
+    - 같은 `AA E1` 계열이라도 단지·월패드 펌웨어에 따라 바이트 위치가 다를 수 있습니다.
+      적용 후 실제 조작과 값이 맞는지 확인하세요.
+  description_en: |
+    Read-only status sensors for the Daelim (digital home) wallpad ventilation fan `AA E1` protocol.
+    Only the sniffed status frame is parsed: mode byte (`M`, index 6) and speed level (`S`, index 7, 0x00-0x03).
+    9600 8N1, header 0xAA, footer 0x55, XOR checksum over 0xAA..byte before the checksum.
+    No control commands are included because none were captured; use the wallpad to control the fan.
+    The meaning of the mode byte (0x01/0x02/0x09 observed) is not confirmed yet, so it is exposed as a raw code.
+  version: "1.0.0"
+  min_version: "2.10.0"
+  author: "wooooooooooook"
+  tags: ["sensor", "ventilation", "fan", "daelim", "status", "readonly"]
+
+discovery:
+  match:
+    # 헤더(0xAA) 이후 바이트 기준. 폴링 프레임(01 20 01 01 …)과 구분한다.
+    data: [0xE1, 0x01, 0x20, 0x02, 0x02]
+
+entities:
+  sensor:
+    - id: 'daelim_fan_speed'
+      name: '환기팬 풍량 단계'
+      icon: 'mdi:fan'
+      state:
+        # 헤더(0xAA)는 매칭에서 제외되고 index는 전체 패킷 기준이다.
+        data: [0xE1, 0x01, 0x20, 0x02, 0x02]
+      state_number:
+        index: 7
+        length: 1
+        precision: 0
+
+    - id: 'daelim_fan_mode'
+      name: '환기팬 모드 코드'
+      icon: 'mdi:tune-variant'
+      state:
+        data: [0xE1, 0x01, 0x20, 0x02, 0x02]
+      state_number:
+        index: 6
+        length: 1
+        precision: 0
+
+  binary_sensor:
+    - id: 'daelim_fan_running'
+      name: '환기팬 운전 중'
+      icon: 'mdi:fan'
+      device_class: running
+      state:
+        data: [0xE1, 0x01, 0x20, 0x02, 0x02]
+      state_on: 'data[7] > 0'
+      state_off: 'data[7] == 0'
