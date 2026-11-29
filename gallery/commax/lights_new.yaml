@@ -17,7 +17,7 @@ meta:
     | 명령 | Head | ID | ON | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |
     | 명령 ON | 0x31 | 0x01 | 0x01 | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |
     | 명령 OFF | 0x31 | 0x01 | 0x00 | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |
-  version: "2.0.0"
+  version: "2.0.1"
   author: "wooooooooooook"
   tags: ["light", "commax"]
 parameters:
@@ -25,7 +25,7 @@ parameters:
     type: integer
     default: 4
     min: 1
-    max: 9
+    max: 30
     label: "조명 개수"
     label_en: "Number of Lights"
 discovery:

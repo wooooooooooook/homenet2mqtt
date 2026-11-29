@@ -23,7 +23,7 @@ meta:
       상태/명령 패킷:
         - SPD (풍량): 0x01:약, 0x02:중, 0x03:강, 0x04:자동, 0x06:취침
   description_en: "Commax ventilation fans with 3-speed control and Auto/Night preset modes. You can specify the count."
-  version: "2.0.1"
+  version: "2.0.2"
   author: "wooooooooooook"
   tags: ["fan", "ventilation", "commax"]
 parameters:
@@ -31,7 +31,7 @@ parameters:
     type: integer
     default: 1
     min: 1
-    max: 9
+    max: 30
     label: "환기팬 개수"
     label_en: "Number of Fans"
 discovery:
