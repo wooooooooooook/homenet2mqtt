@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-21T04:43:08.644Z",
+  "generated_at": "2026-11-29T11:16:09.835Z",
   "vendors": [
     {
       "id": "bestin",
@@ -706,7 +706,7 @@
           "name_en": "Ventilation Fans",
           "description": "코맥스 환기팬 설정입니다. 개수를 지정할 수 있습니다. 3단 속도와 Auto/Night 모드를 지원합니다.\n\n| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| 상태 | Head | ON | ID | SPD | 0x00 | 0x00 | 0x00 | add checksum |\n| 상태 ON | 0xF6 | 0x01 | 0x01 | 0xXX | 0x00 | 0x00 | 0x00 | add checksum |\n| 상태 OFF | 0xF6 | 0x00 | 0x01 | 0xXX | 0x00 | 0x00 | 0x00 | add checksum |\n| 응답 ON | 0xF7 | 0x01 | 0x01 | 0xXX | 0x00 | 0x00 | 0x00 | add checksum |\n| 응답 OFF | 0xF7 | 0x00 | 0x01 | 0xXX | 0x00 | 0x00 | 0x00 | add checksum |\n\n| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| 명령 | Head | ID | CMD | SPD | 0x00 | 0x00 | 0x00 | add checksum |\n| 명령 ON | 0x04 | 0x01 | 0x01 | 0x01 | 0x00 | 0x00 | 0x00 | add checksum |\n| 명령 OFF | 0x04 | 0x01 | 0x01 | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |\n| 명령 SPD | 0x04 | 0x01 | 0x02 | 0xXX | 0x00 | 0x00 | 0x00 | add checksum |\n\nXX 설명:\n  상태/명령 패킷:\n    - SPD (풍량): 0x01:약, 0x02:중, 0x03:강, 0x04:자동, 0x06:취침\n",
           "description_en": "Commax ventilation fans with 3-speed control and Auto/Night preset modes. You can specify the count.",
-          "version": "2.0.1",
+          "version": "2.0.2",
           "author": "wooooooooooook",
           "tags": [
             "fan",
@@ -719,7 +719,7 @@
               "type": "integer",
               "default": 1,
               "min": 1,
-              "max": 9,
+              "max": 30,
               "label": "환기팬 개수",
               "label_en": "Number of Fans"
             }
@@ -827,7 +827,7 @@
           "name_en": "Heaters",
           "description": "코맥스 난방 온도조절기 설정입니다.\n개수를 지정할 수 있습니다.\n\n| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| 상태 | Head | ON | ID | Cur | Tar | 0x00 | 0x00 | add checksum |\n| 상태 ON | 0x82 | 0x81 | 0x01 | 0xXX | 0xXX | 0x00 | 0x00 | add checksum |\n| 상태 OFF | 0x82 | 0x80 | 0x01 | 0xXX | 0xXX | 0x00 | 0x00 | add checksum |\n| 상태 HEAT | 0x82 | 0x83 | 0x01 | 0xXX | 0xXX | 0x00 | 0x00 | add checksum |\n| 응답 ON | 0x84 | 0x81 | 0x01 | 0xXX | 0xXX | 0x00 | 0x00 | add checksum |\n| 응답 OFF | 0x84 | 0x80 | 0x01 | 0xXX | 0xXX | 0x00 | 0x00 | add checksum |\n| 응답 HEAT | 0x84 | 0x83 | 0x01 | 0xXX | 0xXX | 0x00 | 0x00 | add checksum |\n\n| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| 명령 | Head | ID | CMD | ON | 0x00 | 0x00 | 0x00 | add checksum |\n| 명령 ON | 0x04 | 0x01 | 0x04 | 0x81 | 0x00 | 0x00 | 0x00 | add checksum |\n| 명령 OFF | 0x04 | 0x01 | 0x04 | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |\n| 명령 CHANGE | 0x04 | 0x01 | 0x03 | 0xXX | 0x00 | 0x00 | 0x00 | add checksum |\n\nXX 설명:\n  상태/응답 패킷:\n    - Cur (현재 온도): BCD 형식 (예: 0x25 -> 25도)\n    - Tar (설정 온도): BCD 형식\n  명령 패킷:\n    - CMD (온도 명령): BCD 형식\n",
           "description_en": "Commax heating thermostats with temperature control.\nYou can specify the count.\n",
-          "version": "2.0.1",
+          "version": "2.0.2",
           "author": "wooooooooooook",
           "tags": [
             "climate",
@@ -841,7 +841,7 @@
               "type": "integer",
               "default": 4,
               "min": 1,
-              "max": 9,
+              "max": 30,
               "label": "난방 개수",
               "label_en": "Number of Heaters"
             }
@@ -879,7 +879,7 @@
           "name_en": "Heaters State Request Automation",
           "description": "월패드 대신 보일러에 상태조회패킷을 보내는 자동화입니다.\n",
           "description_en": "Automation that sends state request packets to the heaters instead of the wallpad.\n",
-          "version": "1.0.0",
+          "version": "1.0.1",
           "author": "wooooooooooook",
           "tags": [
             "climate",
@@ -893,7 +893,7 @@
               "type": "integer",
               "default": 4,
               "min": 1,
-              "max": 9,
+              "max": 30,
               "label": "난방 개수",
               "label_en": "Number of Heaters"
             }
@@ -947,7 +947,7 @@
           "name_en": "Lights",
           "description": "코맥스 조명 설정입니다. 개수를 지정할 수 있습니다.\n\n| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| 상태 | Head | ON | ID | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |\n| 상태 ON | 0xB0 | 0x01 | 0x01 | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |\n| 상태 OFF | 0xB0 | 0x00 | 0x01 | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |\n| 응답 ON | 0xB1 | 0x01 | 0x01 | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |\n| 응답 OFF | 0xB1 | 0x00 | 0x01 | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |\n\n| 구분 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| 명령 | Head | ID | ON | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |\n| 명령 ON | 0x31 | 0x01 | 0x01 | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |\n| 명령 OFF | 0x31 | 0x01 | 0x00 | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |\n",
           "description_en": null,
-          "version": "2.0.0",
+          "version": "2.0.1",
           "author": "wooooooooooook",
           "tags": [
             "light",
@@ -959,7 +959,7 @@
               "type": "integer",
               "default": 4,
               "min": 1,
-              "max": 9,
+              "max": 30,
               "label": "조명 개수",
               "label_en": "Number of Lights"
             }
@@ -997,7 +997,7 @@
           "name_en": "Smart Plugs",
           "description": "코맥스 스마트 콘센트 설정입니다. 개수를 지정할 수 있습니다. 전력 사용량 센서도 포함되어 있습니다.\n\n| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| 상태 | Head | PWR | ID | TYPE | D1 | D2 | D3 | add checksum |\n| 상태 | 0xF9 | 0xXX | 0x01 | 0x11 | 0xXX | 0xXX | 0xXX | add checksum |\n\n| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| 명령 | Head | ID | CMD | PWR | 0x00 | 0x00 | 0x00 | add checksum |\n| 명령 ON | 0x7A | 0x01 | 0x01 | 0x01 | 0x00 | 0x00 | 0x00 | add checksum |\n| 명령 OFF | 0x7A | 0x01 | 0x01 | 0x00 | 0x00 | 0x00 | 0x00 | add checksum |\n\nXX 설명:\n  상태 패킷:\n    - PWR (상태): 0x01:ON, 0x00:OFF, 0x11:ON+Auto, 0x10:OFF+Auto\n    - D1, D2, D3 (실시간 전력량): BCD 형식\n",
           "description_en": "Commax smart plugs with power consumption sensors. You can specify the count.",
-          "version": "2.0.1",
+          "version": "2.0.2",
           "author": "wooooooooooook",
           "tags": [
             "switch",
@@ -1013,7 +1013,7 @@
               "type": "integer",
               "default": 4,
               "min": 1,
-              "max": 9,
+              "max": 30,
               "label": "콘센트 개수",
               "label_en": "Number of Plugs"
             }
@@ -1052,7 +1052,7 @@
           "name_en": "Virtual Lights",
           "description": "월패드에 가상 전등을 인식시킵니다. 월패드에 연동된 전등이 없을 때 사용하며, HA에서 자동화등을 통해 월패드에서 제어가능한 전등을 만드는데 쓸 수 있습니다.\n",
           "description_en": "Simulates virtual lights to be recognized by the wallpad. Used when there are no physical lights linked to the wallpad, allowing you to create wallpad-controllable lights using Home Assistant automations.\n",
-          "version": "1.0.0",
+          "version": "1.0.1",
           "author": "wooooooooooook",
           "tags": [
             "light",
@@ -1065,7 +1065,7 @@
               "type": "integer",
               "default": 3,
               "min": 1,
-              "max": 9,
+              "max": 30,
               "label": "가상 전등 개수",
               "label_en": "Number of Virtual Lights"
             }
