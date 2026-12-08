@@ -24,6 +24,18 @@
   - **종료 바이트 (Footer)**: `0xEE`
   - Homenet2MQTT 설정 시 `packet_defaults`에서 `rx_header: [0xF7]` 및 `rx_footer: [0xEE]`를 지정합니다.
 
+### 1.1 모델명보다 먼저 확인할 것: 같은 월패드라도 단지에 따라 규격이 다릅니다
+
+현대통신 월패드는 **모델명이 같아도**(예: `HNF-I6103`) 단지에 따라 위 기본 규격이 아니라 **이지빌(Ezville) 호환 규격으로 동작하는 경우**가 있습니다. 이때 `hyundai_imazu` 프리셋을 적용하면 패킷이 하나도 파싱되지 않아 **모든 엔티티가 비활성화(Disabled) 상태로 남습니다.**
+
+| 구분 | 현대통신 기본 (`hyundai_imazu`) | 이지빌 호환 (`ezville`) |
+| :--- | :--- | :--- |
+| 패킷 끝 | `EE` 푸터로 끝남 | 푸터 없음 (마지막 2바이트가 체크섬) |
+| 체크섬 | `rx_checksum: xor` (1바이트) | `rx_checksum2: xor_add` (2바이트) |
+| 조명 / 난방 / 콘센트 | `0x19` / `0x18` / `0x39` | `0x0E` / `0x36` / `0x39` (`F7 50` 계열 프리셋도 있음) |
+
+판단 기준은 모델명이 아니라 **raw 패킷의 끝**입니다. 웹 UI **[분석] → [raw패킷로그]** 에서 `유효패킷만보기`를 끄고 확인했을 때 패킷이 `EE`로 끝나지 않으면, 갤러리에서 제조사를 `hyundai_imazu` 대신 **`Ezville`** 로 바꿔 프리셋을 다시 불러오세요. 규격 차이는 [Ezville (이지빌)](../manufacturers/ezville.md) 문서를 참고하세요.
+
 ---
 
 ## 2. 기본 패킷 구조
@@ -101,7 +113,10 @@ command_on:
     - 온도 변경: `[0x0B, 0x01, 0x18, 0x02, 0x45, TargetID, Temp, 0x00]`
     - ACK 패킷: `[0x0D, 0x01, 0x18, 0x04, 0x45, TargetID, Temp, 0x01]`
 
-> 💡 일부 단지에서는 상태 패킷이 `F7 4A` 등으로 시작하는 변종이 있으며, 갤러리의 `heaters_new_f74a.yaml`을 적용할 수 있습니다.
+#### 난방 상태가 일부 방만 되거나 갱신되지 않을 때
+
+- `heater_1`만 정상이고 2번 방부터 0이나 엉뚱한 값으로 남으면, 단지에 따라 상태 패킷 변종(`F7 22` / `F7 4A`)이 다르기 때문입니다. 갤러리에서 **`heaters_new_f74a.yaml`**(**`난방 설정 (상태조회 F74A)`**)을 선택해 보세요.
+- 외출·모드가 계속 바뀌지 않거나 비어 있으면 예전 설정에 주기 조회 정의가 빠졌을 수 있습니다. **최신 갤러리 프리셋을 다시 적용**하면 15분 주기 조회와 상태 조회용 엔티티가 함께 들어옵니다.
 
 ---
 
@@ -156,3 +171,5 @@ Homenet2MQTT의 `gallery/hyundai_imazu/` 및 `gallery/hyundai_imazu_doorbell/` �
 - 엘리베이터: [`gallery/hyundai_imazu/elevator.yaml`](https://github.com/wooooooooooook/homenet2mqtt/blob/main/gallery/hyundai_imazu/elevator.yaml), [`gallery/hyundai_imazu/elevator2.yaml`](https://github.com/wooooooooooook/homenet2mqtt/blob/main/gallery/hyundai_imazu/elevator2.yaml)
 - 현관벨: [`gallery/hyundai_imazu_doorbell/doorbell.yaml`](https://github.com/wooooooooooook/homenet2mqtt/blob/main/gallery/hyundai_imazu_doorbell/doorbell.yaml)
 - 정기 상태 갱신: [`gallery/hyundai_imazu/periodic_update.yaml`](https://github.com/wooooooooooook/homenet2mqtt/blob/main/gallery/hyundai_imazu/periodic_update.yaml)
+
+> 💡 raw 패킷이 이지빌(Ezville) 호환 규격이면 `gallery/hyundai_imazu/` 대신 `gallery/ezville/` 프리셋을 씁니다(위 1.1절 참고).
