@@ -1,0 +1,33 @@
+meta:
+  name: '월패드 시각 방송'
+  name_en: 'Wallpad Clock Broadcast'
+  description: 'Ezville 월패드가 주기적으로 보내는 시각 방송(0x39 0xFF 0x51 08)을 파싱합니다. 길이 바이트(08) 뒤 8바이트는 BCD 로 년(2) 월 일 요일 시 분 초 이고 요일은 일=0 입니다. 예: 20 26 12 08 02 09 09 34 → 2026-12-08 (화) 09:09:34. 월패드 시계 오차 감시나 시각 기반 자동화에 쓸 수 있습니다.'
+  description_en: 'Parses the Ezville wallpad clock broadcast (0x39 0xFF 0x51 08). The 8 bytes after the length byte are BCD year(2) month day weekday hour minute second, with Sunday = 0. Example: 20 26 12 08 02 09 09 34 → 2026-12-08 (Tue) 09:09:34. Useful for watching wallpad clock drift.'
+  version: '1.0.0'
+  author: 'wooooooooooook'
+  tags: ['clock', 'text_sensor', 'ezville']
+
+discovery:
+  match:
+    data: [0x39, 0xFF, 0x51]
+    mask: [0xFF, 0xFF, 0xFF]
+
+entities:
+  text_sensor:
+    - id: 'wallpad_clock'
+      name: '월패드 시각'
+      icon: 'mdi:clock-outline'
+      state:
+        # F7 39 FF 51 08 | 년(2) 월 일 요일 시 분 초 (BCD) | 체크섬
+        data: [0x39, 0xFF, 0x51, 0x08]
+      # 헤더(F7) 포함 전체 패킷 기준 인덱스
+      #   5,6: 년  7: 월  8: 일  9: 요일(일=0)  10: 시  11: 분  12: 초
+      state_text: >-
+        string(bcd_to_int(data[5])) + string(bcd_to_int(data[6])) + "-"
+        + (bcd_to_int(data[7]) < 10 ? "0" : "") + string(bcd_to_int(data[7])) + "-"
+        + (bcd_to_int(data[8]) < 10 ? "0" : "") + string(bcd_to_int(data[8])) + " ("
+        + (bcd_to_int(data[9]) == 0 ? "일" : bcd_to_int(data[9]) == 1 ? "월" : bcd_to_int(data[9]) == 2 ? "화" : bcd_to_int(data[9]) == 3 ? "수" : bcd_to_int(data[9]) == 4 ? "목" : bcd_to_int(data[9]) == 5 ? "금" : bcd_to_int(data[9]) == 6 ? "토" : "?")
+        + ") "
+        + (bcd_to_int(data[10]) < 10 ? "0" : "") + string(bcd_to_int(data[10])) + ":"
+        + (bcd_to_int(data[11]) < 10 ? "0" : "") + string(bcd_to_int(data[11])) + ":"
+        + (bcd_to_int(data[12]) < 10 ? "0" : "") + string(bcd_to_int(data[12]))

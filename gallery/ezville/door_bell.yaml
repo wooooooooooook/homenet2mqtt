@@ -1,0 +1,51 @@
+meta:
+  name: '현관 도어벨 감지'
+  name_en: 'Doorbell (detect only)'
+  description: 'Ezville 현관 도어폰의 벨 울림(F7 40 02 93)만 감지합니다. door_auto.yaml 과 달리 통화 시작·문 열기·통화 종료 명령을 보내지 않습니다. 벨이 울리면 binary_sensor 가 켜지고 지정한 시간(hold_seconds) 뒤 자동으로 꺼집니다. 벨 프레임에는 OFF 이벤트가 없어 자동화로 상태를 되돌립니다.'
+  description_en: 'Detects only the Ezville doorbell ring frame (F7 40 02 93). Unlike door_auto.yaml it never sends call-start, door-open or call-end commands. The binary sensor turns on when the bell rings and clears after hold_seconds. The bell frame has no OFF event, so an automation resets it.'
+  version: '1.0.0'
+  author: 'wooooooooooook'
+  tags: ['doorbell', 'binary_sensor', 'ezville']
+
+parameters:
+  - name: hold_seconds
+    type: integer
+    default: 3
+    min: 1
+    max: 60
+    label: '벨 상태 유지 시간(초)'
+    label_en: 'Bell hold time (seconds)'
+
+discovery:
+  match:
+    data: [0xF7, 0x40, 0x02, 0x93]
+    index: 0
+
+entities:
+  binary_sensor:
+    - id: 'door_bell'
+      name: '현관 도어벨'
+      icon: 'mdi:bell-ring'
+      state:
+        # 헤더(F7) 다음부터 0x40 0x02 0x93 이면 벨 울림 프레임입니다.
+        data: [0x40, 0x02, 0x93]
+      state_on:
+        # index 는 헤더 포함 전체 패킷 기준: F7 40 02 93
+        index: 3
+        data: [0x93]
+
+automation:
+  - id: 'door_bell_hold_reset'
+    description: '벨 울림 후 hold_seconds 가 지나면 도어벨 센서를 OFF 로 되돌립니다.'
+    trigger:
+      - type: packet
+        match:
+          data: [0xF7, 0x40, 0x02, 0x93]
+          index: 0
+    then:
+      - action: delay
+        milliseconds: '{{hold_seconds * 1000}}'
+      - action: update_state
+        target_id: 'door_bell'
+        state:
+          state: 'OFF'
