@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T13:41:03.648Z",
+  "generated_at": "2026-12-08T05:53:04.880Z",
   "vendors": [
     {
       "id": "bestin",
@@ -749,6 +749,28 @@
               "switch": 10,
               "sensor": 10,
               "binary_sensor": 10
+            },
+            "automations": 0,
+            "scripts": 0
+          }
+        },
+        {
+          "file": "ezville/wallpad_clock.yaml",
+          "name": "월패드 시각 방송",
+          "name_en": "Wallpad Clock Broadcast",
+          "description": "Ezville 월패드가 주기적으로 보내는 시각 방송(0x39 0xFF 0x51 08)을 파싱합니다. 길이 바이트(08) 뒤 8바이트는 BCD 로 년(2) 월 일 요일 시 분 초 이고 요일은 일=0 입니다. 예: 20 26 12 08 02 09 09 34 → 2026-12-08 (화) 09:09:34. 월패드 시계 오차 감시나 시각 기반 자동화에 쓸 수 있습니다.",
+          "description_en": "Parses the Ezville wallpad clock broadcast (0x39 0xFF 0x51 08). The 8 bytes after the length byte are BCD year(2) month day weekday hour minute second, with Sunday = 0. Example: 20 26 12 08 02 09 09 34 → 2026-12-08 (Tue) 09:09:34. Useful for watching wallpad clock drift.",
+          "version": "1.0.0",
+          "author": "wooooooooooook",
+          "tags": [
+            "clock",
+            "text_sensor",
+            "ezville"
+          ],
+          "parameters": [],
+          "content_summary": {
+            "entities": {
+              "text_sensor": 1
             },
             "automations": 0,
             "scripts": 0
