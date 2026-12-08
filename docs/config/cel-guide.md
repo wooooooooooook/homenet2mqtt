@@ -35,8 +35,8 @@ YAML 파일에서 `state_value`, `command_temperature` 등의 속성에 CEL 표�
 | `states` | 전체 엔티티의 상태 맵 (Map). 안전하게 사용하려면 `get_from_states` 함수 사용을 권장합니다. | `states['entity_id']['value']` |
 
 > **`data` 인덱스는 헤더를 포함해서 셀니다.**
-> `data[0]`은 수신 패킷의 첫 바이트, 즉 `rx_header`의 첫 바이트입니다. 헤더를 빼고 0부터 세면 그만큼 앞으로 밀려 엉뚱한 바이트를 읽게 됩니다. 예를 들어 `rx_header: [0xF7]`인 현대통신 패킷 `F7 1C 01 1F 04 40 40 00 41 02 ... 02 42 01 ... F1 EE`에서 두 번째 콘센트의 채널·상태는 `data[16]`, `data[17]`이 아니라 **`data[17] = 0x42`, `data[18] = 0x01`** 입니다.
-> `state` 스키마의 `index`도 명시하면 헤더 포함 기준이고, **생략할 때만** 헤더 다음 바이트부터 비교합니다([State/Command 스키마 가이드](./schemas.md) 참고). CEL `data`는 `index` 속성이 없으므로 항상 헤더 포함 기준으로 계산합니다.
+> `data[0]`은 수신 패킷의 첫 바이트, 즉 `rx_header`의 첫 바이트입니다. 헤더를 빼고 0부터 세면 그만큼 밀려 엉뚱한 바이트를 읽게 됩니다.
+> `state` 스키마의 `index`도 명시하면 헤더 포함 기준이고, **생략할 때만** 헤더 다음 바이트부터 비교합니다([State/Command 스키마 가이드](./schemas.md) 참고).
 
 ### 2. 명령 생성 (`command_*`)
 
@@ -214,23 +214,19 @@ packet_defaults:
 
 ### 8. 같은 방·그룹의 상태 조합과 비트마스크
 
-조명·콘센트·공조기처럼 **한 바이트(또는 한 패킷)에 여러 채널의 상태가 비트로 모여 오는** 장치는, 명령을 보낼 때 “내 채널만 바꾸고 나머지 채널은 그대로” 유지해야 합니다. 내 채널 값만 보내면 같은 그룹의 다른 채널이 함께 꺼지거나 켜집니다.
-
-방법은 두 가지입니다.
+조명·콘센트처럼 **한 바이트(또는 한 패킷)에 여러 채널의 상태가 비트로 모여 오는** 장치는, 명령을 보낼 때 내 채널만 바꾸고 나머지 채널은 그대로 유지해야 합니다. 내 값만 보내면 같은 그룹의 다른 채널이 함께 꺼지거나 켜집니다. 방법은 두 가지입니다.
 
 1. 같은 그룹의 다른 엔티티 상태를 `get_from_states()`로 읽어 명령 배열의 나머지 자리를 채웁니다.
 2. 그룹 상태 바이트를 별도의 `sensor`·`number` 엔티티로 뽑아 두고, `bitOr()`·`bitAnd()`·`bitShiftLeft()`로 내 비트만 켜고 끕니다.
 
 ```yaml
-# 1) 같은 방의 다른 조명 상태를 참조해 명령 패킷을 완성
-# gallery/kocom_theart/lights_livingroom.yaml
+# 1) 같은 방의 다른 조명 상태를 참조해 명령 패킷 완성
 command_on: >-
   [[0x30, 0xbc, 0x00, 0x0e, 0x00, 0x01, 0x00, 0x00, 0xff, get_from_states('livingroom_light_2', 'state') == 'ON' ? 0xff : 0x00, get_from_states('livingroom_light_3', 'state') == 'ON' ? 0xff : 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], [0x30, 0xdc, 0x00, 0x0e, 0x00]]
 ```
 
 ```yaml
-# 2) 비트마스크를 만들어 내 비트만 켜고/끄기
-# gallery/bestin/energy485_general_new.yaml
+# 2) 비트마스크로 내 비트만 켜고/끄기
 state_on: 'bitAnd(data[5], {{bitShiftLeft(0x01, light_num)}}) == {{bitShiftLeft(0x01, light_num)}}'
 state_off: 'bitAnd(data[5], {{bitShiftLeft(0x01, light_num)}}) == 0'
 
@@ -238,10 +234,10 @@ state_off: 'bitAnd(data[5], {{bitShiftLeft(0x01, light_num)}}) == 0'
 int(bitOr(bitShiftLeft(0x01, int(args.position)), args.ONOFF ? 0x80 : 0x00))
 ```
 
-> 위 예시에서 중괄호 두 겹으로 감싼 부분은 갤러리 프리셋 템플릿이 치환하는 자리입니다. 프리셋을 쓰지 않고 직접 YAML을 쓸 때는 템플릿 대신 계산된 정수(예: 2번 채널이면 `0x02`)를 그대로 적으면 됩니다.
+> 중괄호 두 겹(`{{ }}`)은 갤러리 프리셋 템플릿이 치환하는 자리입니다. 직접 YAML을 쓸 때는 계산된 정수(2번 채널이면 `0x02`)를 적으면 됩니다.
 
-- `get_from_states(id, attr, default?)`의 `attr`은 해당 엔티티 상태 맵의 키, 즉 `state_` 접두사를 뗀 이름입니다. `state_value` → `'value'`, `state_number` → `'number'`, 조명·스위치의 on/off → `'state'`입니다. 어떤 키인지는 같은 갤러리 프리셋의 `state_*` 속성 이름으로 확인할 수 있습니다.
-- 참조한 값이 아직 없을 수 있으므로 기본값을 함께 넘기고(`get_from_states('light_2', 'state', 'OFF')`), 배열에 넣기 전에 `int()`로 캐스팅해 타입 혼용 오류를 피하세요(아래 “자주 발생하는 문제와 팁” 참고).
+- `get_from_states(id, attr, default?)`의 `attr`은 상태 맵의 키, 즉 `state_` 접두사를 뗀 이름입니다. `state_value` → `'value'`, 조명·스위치 on/off → `'state'`.
+- 참조한 값이 없을 수 있으므로 기본값을 넘기고(`get_from_states('light_2', 'state', 'OFF')`), 배열에 넣기 전에 `int()`로 캐스팅해 타입 혼용 오류를 피하세요.
 
 **참고 갤러리 예시**
 
