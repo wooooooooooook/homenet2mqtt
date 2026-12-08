@@ -1,0 +1,95 @@
+meta:
+  name: '난방 설정 (온도 단위 선택)'
+  name_en: 'Heaters (Selectable Temperature Step)'
+  description: 'Ezville 난방 온도조절기 설정입니다. 개수와 온도 단위를 지정할 수 있습니다. 0.5°C 제어가 되는 단지는 0.5, 0x44 명령에 0x80(0.5) 비트를 실어도 ACK만 오고 설정값은 정수로 유지되는 단지(Discussion #745)는 1로 두세요. 온도 설정 명령(0x44)은 꺼져 있던 난방을 함께 켜므로, 난방을 끈 채 온도만 바꾸려는 자동화는 주의가 필요합니다. 외출 모드를 지원합니다.'
+  description_en: 'Ezville heating thermostats with configurable count and temperature step. Use 0.5 where the complex honours the 0x80 half-degree bit; use 1 where 0x44 only ACKs and keeps an integer setpoint (Discussion #745). A temperature command (0x44) also turns heating on. Away preset supported.'
+  version: '2.1.0'
+  author: 'wooooooooooook'
+  tags: ['climate', 'heater', 'thermostat', 'ezville']
+
+parameters:
+  - name: heater_count
+    type: integer
+    default: 5
+    min: 1
+    max: 8
+    label: '난방 개수'
+    label_en: 'Number of Heaters'
+  - name: temperature_step
+    type: string
+    default: '0.5'
+    label: '온도 단위 (0.5 또는 1)'
+    label_en: 'Temperature Step (0.5 or 1)'
+    description: '0.5°C 제어가 되는 단지는 0.5, 0x80 비트를 보내도 정수로만 유지되는 단지는 1을 입력하세요.'
+    description_en: 'Enter 0.5 where half-degree control works, or 1 for complexes that keep an integer setpoint.'
+
+discovery:
+  match:
+    data: [0x36, 0x1F, 0x81]
+    mask: [0xFF, 0x1F, 0xFF]
+  dimensions:
+    - parameter: 'heater_count'
+      transform: 'int((len - 10 - 2) / 2)'
+
+entities:
+  climate:
+    - $repeat:
+        count: '{{heater_count}}'
+        as: i
+        start: 1
+      id: 'thermostat_{{i}}'
+      name: 'Thermostat {{i}}'
+      visual:
+        min_temperature: 5
+        max_temperature: 40
+        # 단지에서 0.5°C 가 반영되지 않으면 1 로 두어 0.5 단위 입력 자체를 막습니다.
+        temperature_step: '{{temperature_step == "1" ? 1.0 : 0.5}}'
+      state:
+        data: [0x36, 0x1F, 0x81]
+
+      # Target Temp: index 10, 12, 14...
+      # bitAnd(data[10 + (i-1)*2], 0x7F) -> 정수부
+      # bitAnd(data[10 + (i-1)*2], 0x80) -> 0.5 유무
+      state_temperature_target: >-
+        double(bitAnd(data[{{8 + i * 2}}], 0x7F)) + (bitAnd(data[{{8 + i * 2}}], 0x80) != 0 ? 0.5 : 0.0)
+
+      # Current Temp: index 11, 13, 15...
+      state_temperature_current: >-
+        double(bitAnd(data[{{9 + i * 2}}], 0x7F)) + (bitAnd(data[{{9 + i * 2}}], 0x80) != 0 ? 0.5 : 0.0)
+
+      state_off:
+        index: 6
+        data: [0x00]
+        # Heater 1: mask 0x01, Heater 2: mask 0x02, Heater 3: mask 0x04 ...
+        mask: ['{{bitShiftLeft(1, i - 1)}}']
+      state_heat:
+        index: 6
+        data: ['{{bitShiftLeft(1, i - 1)}}']
+        mask: ['{{bitShiftLeft(1, i - 1)}}']
+
+      # Preset Away (offset 6)
+      state_preset_away:
+        index: 7
+        mask: ['{{bitShiftLeft(1, i - 1)}}']
+        data: ['{{bitShiftLeft(1, i - 1)}}']
+      state_preset_none:
+        index: 7
+        mask: ['{{bitShiftLeft(1, i - 1)}}']
+        data: [0x00]
+
+      command_off:
+        data: [0x36, '{{0x10 + i}}', 0x43, 0x01, 0x00]
+        ack: [0x36, '{{0x10 + i}}', 0xc3]
+      command_heat:
+        data: [0x36, '{{0x10 + i}}', 0x43, 0x01, 0x01]
+        ack: [0x36, '{{0x10 + i}}', 0xc3]
+      # temperature_step 이 1 이면 0x80(0.5) 비트를 아예 싣지 않습니다(#745 단지).
+      # 0.5 이면 소수부가 있을 때만 0x80 을 붙입니다(#739 단지).
+      command_temperature: >-
+        [[0x36, '{{0x10 + i}}', 0x44, 0x01, bitOr(int(x), ("{{temperature_step}}" == "1" ? 0 : (double(x) - double(int(x)) >= 0.5 ? 0x80 : 0)))], [0x36, '{{0x10 + i}}', 0xc4]]
+      command_preset_away:
+        data: [0x36, '{{0x10 + i}}', 0x45, 0x01, 0x01]
+        ack: [0x36, '{{0x10 + i}}', 0xc5]
+      command_preset_none:
+        data: [0x36, '{{0x10 + i}}', 0x45, 0x01, 0x00]
+        ack: [0x36, '{{0x10 + i}}', 0xc5]

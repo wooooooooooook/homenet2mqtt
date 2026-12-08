@@ -9,6 +9,13 @@ homenet_bridge:
 
   packet_defaults: # New section for global packet defaults
     rx_timeout: 10ms
+    # 이지빌 월패드는 장치를 순차 폴링하는 버스입니다(Discussion #745 실측).
+    # 대상 장치 폴링이 끝난 뒤 약 300~700ms 구간에서만 명령이 먹었고, 그 구간을 덮도록
+    # 100ms 간격으로 반복 전송하다 ACK(또는 state:change)가 오면 멈추는 방식이 안정적이었습니다.
+    # - tx_delay: 재전송 간격. 폴링과 부딪히지 않게 100ms 정도를 권장합니다(10ms 는 너무 촘촘할 수 있음).
+    # - tx_timeout: ACK 대기 시간. 폴링 주기에 맞춰 200ms~1s 사이에서 조정하세요.
+    # - tx_retry_cnt: 위 구간을 덮을 만큼(3~5회). ACK 가 오면 즉시 중단되므로 성공한 명령이 계속 나가진 않습니다.
+    # 단지·월패드 펌웨어에 따라 폴링 주기와 구간이 다르니, 명령 실패가 잦으면 tx_retry_cnt 를 늘려 보세요.
     tx_delay: 10ms
     tx_timeout: 200ms
     tx_retry_cnt: 5
@@ -152,12 +159,14 @@ homenet_bridge:
         data: [0x39, 0x1f, 0x81]
       accuracy_decimals: 1
       unit_of_measurement: 'W'
-      state_number:
-        index: 6
-        length: 3
-        precision: 1
-        signed: False
-        decode: bcd
+      # 0x39 콘센트의 3바이트 BCD 는 맨 앞 니블이 상태 플래그(1/9 등)입니다.
+      # 예) 90 00 16 -> 90001.6 이 아니라 1.6W. 플래그 니블을 빼고 나머지 5자리만 읽습니다.
+      # 프레임이 짧아 해당 콘센트 블록이 없으면 이전 값을 유지합니다.
+      state_number: >-
+        len(data) >= 9 ? double(bitAnd(data[6], 0x0F) * 10000
+        + bcd_to_int(data[7]) * 100
+        + bcd_to_int(data[8])) / 10.0
+        : double(get_from_state('value', 0.0))
 
     - id: 'power_1_2'
       name: 'power_1_2'
@@ -165,12 +174,12 @@ homenet_bridge:
         data: [0x39, 0x1f, 0x81]
       accuracy_decimals: 1
       unit_of_measurement: 'W'
-      state_number:
-        index: 9
-        length: 3
-        precision: 1
-        signed: False
-        decode: bcd
+      # 맨 앞 니블은 상태 플래그입니다(위 power_1_1 주석 참고).
+      state_number: >-
+        len(data) >= 12 ? double(bitAnd(data[9], 0x0F) * 10000
+        + bcd_to_int(data[10]) * 100
+        + bcd_to_int(data[11])) / 10.0
+        : double(get_from_state('value', 0.0))
 
     - id: 'power_2_1'
       name: 'power_2_1'
@@ -178,12 +187,12 @@ homenet_bridge:
         data: [0x39, 0x2f, 0x81]
       accuracy_decimals: 1
       unit_of_measurement: 'W'
-      state_number:
-        index: 6
-        length: 3
-        precision: 1
-        signed: False
-        decode: bcd
+      # 맨 앞 니블은 상태 플래그입니다(위 power_1_1 주석 참고).
+      state_number: >-
+        len(data) >= 9 ? double(bitAnd(data[6], 0x0F) * 10000
+        + bcd_to_int(data[7]) * 100
+        + bcd_to_int(data[8])) / 10.0
+        : double(get_from_state('value', 0.0))
 
     - id: 'power_2_2'
       name: 'power_2_2'
@@ -191,12 +200,12 @@ homenet_bridge:
         data: [0x39, 0x2f, 0x81]
       accuracy_decimals: 1
       unit_of_measurement: 'W'
-      state_number:
-        index: 9
-        length: 3
-        precision: 1
-        signed: False
-        decode: bcd
+      # 맨 앞 니블은 상태 플래그입니다(위 power_1_1 주석 참고).
+      state_number: >-
+        len(data) >= 12 ? double(bitAnd(data[9], 0x0F) * 10000
+        + bcd_to_int(data[10]) * 100
+        + bcd_to_int(data[11])) / 10.0
+        : double(get_from_state('value', 0.0))
 
   switch:
     - id: 'outlet_1_1'
